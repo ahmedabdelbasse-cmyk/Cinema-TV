@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>دليل عرض الأفلام التلقائي</title>
+    <style>
+        :root {
+            --bg-color: #111116;
+            --card-bg: #181824;
+            --accent-color: #ff3838;
+            --text-color: #ffffff;
+            --text-muted: #8e8ea0;
+            --time-color: #00d2ff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 15px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        h1 {
+            color: var(--accent-color);
+            margin: 0 0 5px 0;
+            font-size: 2rem;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            margin: 0;
+            font-size: 0.95rem;
+        }
+
+        .day-selector {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+
+        .day-btn {
+            background-color: #222232;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+            flex: 1;
+            max-width: 140px;
+            text-align: center;
+            font-size: 0.9rem;
+        }
+
+        .day-btn.active, .day-btn:hover {
+            background-color: var(--accent-color);
+            box-shadow: 0 4px 10px rgba(255, 56, 56, 0.4);
+        }
+
+        .channel-card {
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            border-right: 5px solid var(--accent-color);
+            overflow: hidden;
+        }
+
+        .channel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            cursor: pointer;
+            background-color: rgba(255, 255, 255, 0.02);
+            transition: background 0.2s;
+        }
+
+        .channel-header:hover {
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+
+        .channel-name-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .channel-name {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #fff;
+        }
+
+        .toggle-icon {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            transition: transform 0.3s;
+        }
+
+        .channel-card.open .toggle-icon {
+            transform: rotate(180deg);
+        }
+
+        .live-badge {
+            background-color: rgba(255, 56, 56, 0.2);
+            color: var(--accent-color);
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            border: 1px solid var(--accent-color);
+        }
+
+        .full-schedule {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease-out;
+            background-color: rgba(0, 0, 0, 0.15);
+            padding: 0 20px;
+        }
+
+        .channel-card.open .full-schedule {
+            max-height: 800px;
+            padding: 15px 20px;
+            border-top: 1px solid #252538;
+        }
+
+        .movie-slot {
+            display: flex;
+            align-items: flex-start;
+            gap: 15px;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .movie-slot:last-child {
+            border-bottom: none;
+        }
+
+        .movie-slot.current {
+            background: linear-gradient(90deg, rgba(255,56,56,0.08) 0%, rgba(24,24,36,0) 100%);
+            border-radius: 6px;
+            padding: 10px;
+            margin-left: -10px;
+            margin-right: -10px;
+        }
+
+        .time-box {
+            color: var(--time-color);
+            font-weight: bold;
+            font-size: 0.95rem;
+            min-width: 75px;
+            padding-top: 2px;
+        }
+
+        .movie-info {
+            flex: 1;
+        }
+
+        .movie-title {
+            font-size: 1.05rem;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .movie-meta {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .status-tag {
+            font-weight: bold;
+            font-size: 0.8rem;
+            margin-left: 5px;
+        }
+        .status-tag.now { color: var(--accent-color); }
+        .status-tag.next { color: #e2b616; }
+
+        .progress-bar {
+            width: 100%;
+            height: 4px;
+            background-color: #252538;
+            border-radius: 2px;
+            margin-top: 8px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background-color: var(--time-color);
+        }
+        
+        .hint-text {
+            text-align: center;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 15px;
+        }
+
+        .loading {
+            text-align: center;
+            color: var(--time-color);
+            font-weight: bold;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>جدول السينما التلقائي 🎬</h1>
+        <p class="subtitle">دليل مواعيد عرض الأفلام - محدث تلقائياً من الإنترنت</p>
+    </header>
+
+    <div class="day-selector">
+        <button id="btn-today" class="day-btn active" onclick="switchDay('today')">اليوم</button>
+        <button id="btn-tomorrow" class="day-btn" onclick="switchDay('tomorrow')">غداً</button>
+        <button id="btn-after" class="day-btn" onclick="switchDay('after')">بعد غد</button>
+    </div>
+
+    <div id="loadingText" class="loading">جاري جلب جداول العرض الحية...</div>
+    <div id="channelsContainer"></div>
+</div>
+
+<script>
+// تم وضع معرّف الجدول الخاص بك هنا بنجاح
+const SPREADSHEET_ID = '1wFvRCsAKJhb8MFgLpJfJPZ8UhLV-QMkevIggtyQtdOQ'; 
+const SHEET_NAME = 'Sheet1'; // اسم الورقة بالداخل
+const url = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:json&sheet=${SHEET_NAME}`;
+
+let globalScheduleData = { today: [], tomorrow: [], after: [] };
+let selectedDay = 'today';
+
+function fetchSpreadsheetData() {
+    fetch(url)
+    .then(res => res.text())
+    .then(txt => {
+        const jsonString = txt.substring(txt.indexOf("{"), txt.lastIndexOf("}") + 1);
+        const data = JSON.parse(jsonString);
+        const rows = data.table.rows;
+        
+        let tempDatabase = {};
+
+        rows.forEach(row => {
+            const dayValue = row.c[0] ? String(row.c[0].v).trim().toLowerCase() : '';
+            const channelName = row.c[1] ? String(row.c[1].v).trim() : '';
+            const movieTime = row.c[2] ? String(row.c[2].v).trim() : '';
+            const movieTitle = row.c[3] ? String(row.c[3].v).trim() : '';
+            const movieMeta = row.c[4] ? String(row.c[4].v).trim() : '';
+            const movieStatus = row.c[5] ? String(row.c[5].v).trim().toLowerCase() : 'future';
+            const movieProgress = row.c[6] ? String(row.c[6].v).trim() : '0%';
+
+            if (!dayValue || !channelName) return;
+
+            if (!tempDatabase[dayValue]) tempDatabase[dayValue] = {};
+            if (!tempDatabase[dayValue][channelName]) tempDatabase[dayValue][channelName] = [];
+
+            tempDatabase[dayValue][channelName].push({
+                time: movieTime,
+                title: movieTitle,
+                meta: movieMeta,
+                status: movieStatus,
+                progress: movieProgress
+            });
+        });
+
+        for (let d of ['today', 'tomorrow', 'after']) {
+            globalScheduleData[d] = [];
+            if (tempDatabase[d]) {
+                for (let chName in tempDatabase[d]) {
+                    globalScheduleData[d].push({
+                        name: chName,
+                        movies: tempDatabase[d][chName]
+                    });
+                }
+            }
+        }
+
+        document.getElementById("loadingText").style.display = "none";
+        renderSchedule(selectedDay);
+    })
+    .catch(err => {
+        console.error(err);
+        document.getElementById("loadingText").innerText = "خطأ: تأكد من تفعيل صلاحية المشاركة (أي شخص لديه الرابط يمكنه العرض)!";
+    });
+}
+
+function renderSchedule(day) {
+    const container = document.getElementById("channelsContainer");
+    container.innerHTML = "";
+
+    const channels = globalScheduleData[day];
+    if(!channels || channels.length === 0) {
+        container.innerHTML = "<p style='text-align:center; color:var(--text-muted);; margin-top:20px;'>لا توجد أفلام مجدولة في جدول البيانات لهذا اليوم حالياً.</p>";
+        return;
+    }
+    
+    channels.forEach((ch, index) => {
+        const currentMovie = ch.movies.find(m => m.status === 'current') || ch.movies[0];
+        let badgeText = day === 'today' ? "يعرض الآن" : "الفيلم الرئيسي";
+
+        let moviesListHTML = "";
+        ch.movies.forEach(m => {
+            let statusClass = m.status === 'current' ? 'current' : m.status === 'next' ? 'next' : '';
+            let tagHTML = "";
+            let progressHTML = "";
+
+            if (m.status === 'current' && day === 'today') {
+                tagHTML = `<span class="status-tag now">[يعرض الآن]</span>`;
+                progressHTML = `<div class="progress-bar"><div class="progress-fill" style="width: ${m.progress};"></div></div>`;
+            } else if (m.status === 'next') {
+                tagHTML = `<span class="status-tag next">[التالي]</span>`;
+            }
+
+            moviesListHTML += `
+                <div class="movie-slot ${statusClass}">
+                    <div class="time-box">${m.time}</div>
+                    <div class="movie-info">
+                        <div class="movie-title">${tagHTML}${m.title}</div>
+                        <div class="movie-meta">${m.meta}</div>
+                        ${progressHTML}
+                    </div>
+                </div>
+            `;
+        });
+
+        let cardHTML = `
+            <div class="channel-card" id="card-${index}">
+                <div class="channel-header" onclick="toggleCard('card-${index}')">
+                    <div class="channel-name-wrapper">
+                        <span class="toggle-icon">▼</span>
+                        <span class="channel-name">${ch.name}</span>
+                    </div>
+                    <span class="live-badge" style="${day !== 'today' ? 'background:rgba(0,210,255,0.1); color:#00d2ff; border-color:#00d2ff;' : ''}">${badgeText}: ${currentMovie.title}</span>
+                </div>
+                <div class="full-schedule">
+                    ${moviesListHTML}
+                </div>
+            </div>
+        `;
+        container.innerHTML += cardHTML;
+    });
+}
+
+function toggleCard(cardId) {
+    document.getElementById(cardId).classList.toggle('open');
+}
+
+function switchDay(day) {
+    selectedDay = day;
+    document.querySelectorAll(".day-btn").forEach(btn => btn.classList.remove("active"));
+    if(day === 'today') document.getElementById("btn-today").classList.add("active");
+    if(day === 'tomorrow') document.getElementById("btn-tomorrow").classList.add("active");
+    if(day === 'after') document.getElementById("btn-after").classList.add("active");
+
+    renderSchedule(day);
+}
+
+function setupDates() {
+    const daysOfWeek = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+    const today = new Date();
+    const tomorrow = new Date(today); tomorrow.setDate(today.getDate() + 1);
+    const afterTomorrow = new Date(today); afterTomorrow.setDate(today.getDate() + 2);
+
+    document.getElementById("btn-today").innerText = `اليوم (${daysOfWeek[today.getDay()]})`;
+    document.getElementById("btn-tomorrow").innerText = `غداً (${daysOfWeek[tomorrow.getDay()]})`;
+    document.getElementById("btn-after").innerText = daysOfWeek[afterTomorrow.getDay()];
+}
+
+setupDates();
+fetchSpreadsheetData();
+</script>
+
+</body>
+  </html>
